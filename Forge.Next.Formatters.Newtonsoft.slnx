@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/.Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="LICENSE" />
+    <File Path="logo.png" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.Solution Items/prompts/">
+    <File Path="prompts/auto_doc.txt" />
+    <File Path="prompts/init_tests.txt" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Forge.Next.Formatters.Newtonsoft.Tests/Forge.Next.Formatters.Newtonsoft.Tests.csproj" Id="debff94c-6dc6-4c22-a08c-504bdeb64f57" />
+  </Folder>
+  <Project Path="Forge.Next.Formatters.Newtonsoft/Forge.Next.Formatters.Newtonsoft.csproj" />
+</Solution>

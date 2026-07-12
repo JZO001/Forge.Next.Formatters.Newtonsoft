@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFrameworks>net48;net8.0;net9.0;net10.0</TargetFrameworks>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<LangVersion>12.0</LangVersion>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<DocumentationFile>Forge.Next.Formatters.Newtonsoft.xml</DocumentationFile>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<Title>Forge.Next.Formatters.Newtonsoft: Forge Patterns and Practices.</Title>
+		<Product>Forge.Next.Formatters.Newtonsoft: Forge Patterns and Practices.</Product>
+		<PackageId>Forge.Next.Formatters.Newtonsoft</PackageId>
+		<AssemblyVersion>3.0.0.0</AssemblyVersion>
+		<Version>$(AssemblyVersion)</Version>
+		<FileVersion>$(AssemblyVersion)</FileVersion>
+		<Authors>Zoltan Juhasz</Authors>
+		<PackageIcon>logo.png</PackageIcon>
+		<PackageTags>Forge,Formatters,Newtonsoft,Next</PackageTags>
+		<Description>Forge Patterns and Practices</Description>
+		<PackageOutputPath>../artifacts/</PackageOutputPath>
+		<PackageProjectUrl>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft</PackageProjectUrl>
+		<RepositoryType>git</RepositoryType>
+		<licenses>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft#Apache-2.0-1-ov-file</licenses>
+		<RepositoryUrl>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft</RepositoryUrl>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<ProjectGuid>{BA7F0566-9DC6-4333-A5DB-788571AB0EA5}</ProjectGuid>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="../logo.png" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../README.md" Pack="true" PackagePath="" />
+		<None Remove="Forge.Next.Formatters.Newtonsoft.xml" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Properties\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Forge.Next.Formatters" Version="3.2.1" />
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+	</ItemGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+	</PropertyGroup>
+
+</Project>
