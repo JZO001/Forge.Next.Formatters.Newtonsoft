@@ -44,22 +44,27 @@ public class NewtonsoftJsonFormatter<T> : INewtonsoftJsonFormatter<T>
     /// </summary>
     /// <param name="inputStream">The input stream containing the JSON data.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>A task that represents the asynchronous read operation. The task result contains the deserialized object of type T.</returns>
+    /// <returns>A task that represents the asynchronous read operation. The task result contains the deserialized object of type T, or a <c>Validation</c> error with the description <c>inputStream</c> when <paramref name="inputStream"/> is <c>null</c> (since 3.2.0; before, an <c>Unexpected</c> error).</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> requested cancellation (since 3.2.0 thrown, not returned as an error).</exception>
     public Task<ErrorOr<T?>> ReadAsync(Stream inputStream, CancellationToken cancellationToken = default)
     {
+        if (inputStream is null) return Task.FromResult((ErrorOr<T?>)Error.Validation(description: nameof(inputStream)));
+
         return this.ProtectAsync<NewtonsoftJsonFormatter<T>, T?>(async (_, _) =>
         {
+            // Checked before the read on every target; on net48 the read itself does not take the token.
+            cancellationToken.ThrowIfCancellationRequested();
+
             using StreamReader reader = new StreamReader(inputStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: Consts.DefaultBufferSize, leaveOpen: true);
 
 #if NET7_0_OR_GREATER
             string json = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
 #else
-            cancellationToken.ThrowIfCancellationRequested();
             string json = await reader.ReadToEndAsync().ConfigureAwait(false);
 #endif
 
             return JsonConvert.DeserializeObject<T>(json, SerializerSettings);
-        });
+        }, rethrowCancellation: true, cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -80,7 +85,8 @@ public class NewtonsoftJsonFormatter<T> : INewtonsoftJsonFormatter<T>
     /// <param name="data">The object of type T to be serialized.</param>
     /// <param name="outputStream">The output stream where the JSON data should be written.</param>
     /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>A task that represents the asynchronous write operation. The task result contains a Success or an Error.</returns>
+    /// <returns>A task that represents the asynchronous write operation. The task result contains a Success, a <c>Validation</c> error with the description <c>data</c> or <c>outputStream</c> when that argument is <c>null</c>, or an Error.</returns>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> requested cancellation (since 3.2.0 thrown, not returned as an error).</exception>
     public Task<ErrorOr<Success>> WriteAsync(T data, Stream outputStream, CancellationToken cancellationToken = default)
     {
         if (data is null) return Task.FromResult((ErrorOr<Success>)Error.Validation(description: nameof(data)));
@@ -88,6 +94,9 @@ public class NewtonsoftJsonFormatter<T> : INewtonsoftJsonFormatter<T>
 
         return this.ProtectAsync<NewtonsoftJsonFormatter<T>, Success>(async (_, _) =>
         {
+            // Checked before the synchronous serialization, so a cancelled call neither serializes nor writes.
+            cancellationToken.ThrowIfCancellationRequested();
+
             string json = JsonConvert.SerializeObject(data, SerializerSettings);
 
             byte[] bytes = Encoding.UTF8.GetBytes(json);
@@ -95,7 +104,7 @@ public class NewtonsoftJsonFormatter<T> : INewtonsoftJsonFormatter<T>
             await outputStream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
 
             return Result.Success;
-        });
+        }, rethrowCancellation: true, cancellationToken: cancellationToken);
     }
 
 }

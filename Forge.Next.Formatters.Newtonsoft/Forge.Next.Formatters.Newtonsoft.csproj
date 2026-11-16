@@ -1,19 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net48;net8.0;net9.0;net10.0</TargetFrameworks>
+		<TargetFrameworks>net48;net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<LangVersion>12.0</LangVersion>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-		<DocumentationFile>Forge.Next.Formatters.Newtonsoft.xml</DocumentationFile>
 	</PropertyGroup>
 
 	<PropertyGroup>
 		<Title>Forge.Next.Formatters.Newtonsoft: Forge Patterns and Practices.</Title>
 		<Product>Forge.Next.Formatters.Newtonsoft: Forge Patterns and Practices.</Product>
 		<PackageId>Forge.Next.Formatters.Newtonsoft</PackageId>
-		<AssemblyVersion>3.1.0.0</AssemblyVersion>
+		<AssemblyVersion>3.2.0.0</AssemblyVersion>
 		<Version>$(AssemblyVersion)</Version>
 		<FileVersion>$(AssemblyVersion)</FileVersion>
 		<Authors>Zoltan Juhasz</Authors>
@@ -23,7 +22,7 @@
 		<PackageOutputPath>../artifacts/</PackageOutputPath>
 		<PackageProjectUrl>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft</PackageProjectUrl>
 		<RepositoryType>git</RepositoryType>
-		<licenses>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft#Apache-2.0-1-ov-file</licenses>
+		<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
 		<RepositoryUrl>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft</RepositoryUrl>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<ProjectGuid>{BA7F0566-9DC6-4333-A5DB-788571AB0EA5}</ProjectGuid>
@@ -32,7 +31,6 @@
 	<ItemGroup>
 		<None Include="../logo.png" Pack="true" Visible="false" PackagePath="" />
 		<None Include="../README.md" Pack="true" PackagePath="" />
-		<None Remove="Forge.Next.Formatters.Newtonsoft.xml" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -40,9 +38,31 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Forge.Next.Formatters" Version="3.3.0" />
+		<PackageReference Include="Forge.Next.Formatters" Version="3.4.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 	</ItemGroup>
+
+	<!-- ServiceCollectionExtensions uses IServiceCollection. The versions are the ones that come through
+	     Forge.Next.Formatters (Forge.Next.Shared's logging abstractions): a lower one would be a NuGet downgrade
+	     (NU1605). Raise them when Forge.Next.Shared raises its abstractions (see CLAUDE.md, invariant 2). -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="9.0.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+	</ItemGroup>
+
+	<!-- net11.0 has no reference on purpose: from .NET 11, Microsoft.Extensions.DependencyInjection.Abstractions is
+	     part of the Microsoft.NETCore.App shared framework. -->
 
 	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>

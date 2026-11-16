@@ -5,13 +5,20 @@ Reference, practice and pattern implementation of a **Newtonsoft.Json (Json.NET)
 [`Forge.Next.Formatters`](https://github.com/JZO001/Forge.Next.Formatters): it implements the very
 same `IDataFormatter<T>` contract, serializes objects to JSON and back with
 [`Newtonsoft.Json`](https://www.newtonsoft.com/json), and never throws for expected failures — it
-returns an [`ErrorOr<T>`](https://github.com/amantinband/error-or) result instead.
+returns an [`ErrorOr<T>`](https://github.com/amantinband/error-or) result instead. The one exception it
+lets through is your own cancellation: a cancelled `CancellationToken` throws
+`OperationCanceledException`.
 
-- **Package version:** `3.0.0`
-- **Target frameworks:** `net48`, `net8.0`, `net9.0`, `net10.0`
+- **Package version:** `3.2.0`
+- **Target frameworks:** `net48`, `net8.0`, `net9.0`, `net10.0`, `net11.0`
 - **License:** Apache-2.0
-- **Package dependencies:** [`Forge.Next.Formatters`](https://www.nuget.org/packages/Forge.Next.Formatters), [`Forge.Next.Shared`](https://www.nuget.org/packages/Forge.Next.Shared), [`Newtonsoft.Json`](https://www.nuget.org/packages/Newtonsoft.Json)
+- **Package dependencies:** [`Forge.Next.Formatters`](https://www.nuget.org/packages/Forge.Next.Formatters) 3.4.0, [`Newtonsoft.Json`](https://www.nuget.org/packages/Newtonsoft.Json) 13.0.4, and on `net48` to `net10.0` [`Microsoft.Extensions.DependencyInjection.Abstractions`](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions) (8.0.0 on `net48` and `net8.0`, 9.0.0 on `net9.0`, 10.0.0 on `net10.0`; on `net11.0` it is part of the shared framework). [`Forge.Next.Shared`](https://www.nuget.org/packages/Forge.Next.Shared) and [`ErrorOr`](https://www.nuget.org/packages/ErrorOr) come through `Forge.Next.Formatters`.
 - **Repository:** <https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft>
+
+<!-- The C# samples of this README are compiled and run by the tests in
+     tests/Forge.Next.Formatters.Newtonsoft.Tests/ReadmeSamples, word for word. ReadmeSamplesTests checks that every
+     csharp block below appears there unchanged, so change a sample in both places. A block marked "not compiled"
+     right before it is skipped. -->
 
 ---
 
@@ -72,18 +79,19 @@ cases where you need Json.NET specifically:
   `PreserveReferencesHandling`, `TypeNameHandling`, `DefaultValueHandling`, and the large ecosystem of
   Json.NET-based converters and contracts.
 - **Existing Json.NET models** — types already annotated for Newtonsoft.Json serialize identically.
-- **`net48` support** — the formatter targets `net48` in addition to `net8.0`/`net9.0`/`net10.0`.
+- **`net48` support** — the formatter targets `net48` in addition to `net8.0`/`net9.0`/`net10.0`/`net11.0`.
 
 The formatter implements the same `IDataFormatter<T>` contract as every other Forge formatter, so it
 composes with the helpers in `Forge.Next.Formatters` (for example the GZip-aware
-`DataFormatterExtensions.Read` / `Write`) exactly like the built-in formatters do.
+`DataFormatterExtensions.ReadAsync` / `WriteAsync`) exactly like the built-in formatters do.
 
 | Formatter | Payload type `T` | Engine | What it does |
 |-----------|------------------|--------|--------------|
 | `NewtonsoftJsonFormatter<T>` | `T` | Newtonsoft.Json | JSON serialization / deserialization |
 
 All operations are asynchronous and return an `ErrorOr<...>` value, so failures (a `null` argument,
-malformed JSON, an unmatched type, …) are surfaced as data instead of exceptions.
+malformed JSON, an unmatched type, …) are surfaced as data instead of exceptions. A cancellation you
+request through the `CancellationToken` is thrown as `OperationCanceledException`, as .NET code expects.
 
 ---
 
@@ -94,6 +102,7 @@ malformed JSON, an unmatched type, …) are surfaced as data instead of exceptio
 `NewtonsoftJsonFormatter<T>` implements `IDataFormatter<T>` (from `Forge.Next.Formatters`), which has
 exactly three methods:
 
+<!-- not compiled: a listing of the Forge.Next.Formatters interface -->
 ```csharp
 public interface IDataFormatter<T>
 {
@@ -143,23 +152,28 @@ string message = result.Match(
     errors => $"Failed: {errors[0].Description}");
 ```
 
-The formatter produces three kinds of results:
+The formatter produces three kinds of errors:
 
 | Error type | When |
 |------------|------|
-| `Validation` | `WriteAsync` was called with a `null` `data` or `null` `outputStream`. The `Description` is the offending parameter name — `"data"` or `"outputStream"`. |
+| `Validation` | `WriteAsync` was called with a `null` `data` or `null` `outputStream`, or `ReadAsync(inputStream)` with a `null` `inputStream` (since 3.2.0). The `Description` is the offending parameter name — `"data"`, `"outputStream"` or `"inputStream"`. Checked before any work, so it comes even with a cancelled token. |
 | `Forbidden` | The unimplemented `ReadAsync(inputStream, outputStream)` overload. `Description` is `"Method not implemented."`. |
-| *(failure)* | Any exception raised inside the operation (malformed JSON, a `null` input stream, a type mismatch, …) is caught and returned as an errored result — `IsError` is `true` — instead of propagating. |
+| `Unexpected` | Any exception raised inside the operation (malformed JSON, a type mismatch, a stream that fails, …) is caught and returned instead of propagating: one `Unexpected` error per exception in the inner-exception chain, outermost first, with the code `General.Unexpected`, the exception's message as the `Description`, and the metadata `type` (the exception's assembly-qualified type name), `message` and `stackTrace`. |
 
-Internally the "catch every exception and turn it into an errored result" behavior is provided by the
+Internally the "catch the exception and turn it into an errored result" behavior is provided by the
 `ProtectAsync` wrapper from `Forge.Next.Shared`, which every operation runs inside. You never call it
 directly; it is the reason malformed JSON becomes `result.IsError == true` rather than a thrown
 `JsonException`.
 
-> Like `SystemJsonFormatter<T>`, the single-stream `ReadAsync(inputStream)` does **not** pre-validate
-> a `null` stream: a `null` argument surfaces as a caught *(failure)* result (`IsError == true`)
-> rather than a `Validation` error. `WriteAsync` still returns a `Validation` error for a `null`
-> `data` or `outputStream`.
+**Cancellation is not an error.** When the `CancellationToken` you pass is cancelled, the method throws
+`OperationCanceledException` (since 3.2.0; before, the cancellation came back as an `Unexpected` error).
+An `OperationCanceledException` that does not come from your token — an inner timeout, for example — is
+still returned as an `Unexpected` error.
+
+> Like `SystemJsonFormatter<T>` (since Forge.Next.Formatters 3.4.0), the single-stream
+> `ReadAsync(inputStream)` checks for a `null` stream first and returns a `Validation` error; before
+> 3.2.0 the `null` surfaced as an `Unexpected` error. The `stackTrace` metadata of an `Unexpected` error
+> is the exception's stack trace: log it, but do not hand it to an untrusted party as it is.
 
 ### The default `JsonSerializerSettings`
 
@@ -202,7 +216,7 @@ This is expected. It lets object graphs with shared or circular references round
 JSON for a third party that does not understand `$id`/`$ref`, turn the feature off:
 
 ```csharp
-var formatter = new NewtonsoftJsonFormatter<Person>
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>
 {
     SerializerSettings = new JsonSerializerSettings
     {
@@ -219,7 +233,7 @@ reads the input stream without closing it (its internal `StreamReader` is create
 another) formatter, rewind it first:
 
 ```csharp
-using var buffer = new MemoryStream();
+using MemoryStream buffer = new MemoryStream();
 await formatter.WriteAsync(person, buffer);
 
 buffer.Position = 0;                     // <-- rewind before reading
@@ -242,7 +256,11 @@ types:
 
 Newtonsoft.Json has no native asynchronous (de)serialization, so in this formatter the **stream I/O**
 is performed asynchronously while the **(de)serialization itself is synchronous**. The public methods
-are still `async` and honor the `CancellationToken`.
+are still `async` and honor the `CancellationToken`: a cancelled token throws
+`OperationCanceledException`. Json.NET itself does not take the token, so `ReadAsync` checks it before
+the read and passes it to the stream read, and `WriteAsync` checks it before serializing and passes it to
+the stream write. On `net48` the stream read does not take the token (that overload exists from .NET 7),
+so there only the check before the read observes it.
 
 ---
 
@@ -268,6 +286,7 @@ container hand you the concrete implementation.
 The abstraction for the Newtonsoft.Json formatter. Extends `IDataFormatter<T>` and adds the Json.NET
 configuration surface.
 
+<!-- not compiled: a listing of this package's interface -->
 ```csharp
 public interface INewtonsoftJsonFormatter<T> : IDataFormatter<T>
 {
@@ -304,7 +323,7 @@ public sealed class ProfileSerializer
 
     public async Task<byte[]> SaveAsync(Person person, CancellationToken ct)
     {
-        using var buffer = new MemoryStream();
+        using MemoryStream buffer = new MemoryStream();
         ErrorOr<Success> result = await _formatter.WriteAsync(person, buffer, ct);
         if (result.IsError)
             throw new InvalidOperationException(result.FirstError.Description);
@@ -332,12 +351,15 @@ Implements `INewtonsoftJsonFormatter<T> : IDataFormatter<T>`.
   instance carrying the documented defaults. A fresh instance is returned on every call, so callers may
   mutate it without affecting other formatter instances.
 - `Task<ErrorOr<T?>> ReadAsync(Stream inputStream, CancellationToken)` — deserialize `T` from the JSON
-  in `inputStream`.
+  in `inputStream`, from its current position to its end. Returns a `Validation` error when
+  `inputStream` is `null`; JSON `null` and an empty stream give a successful result whose value is
+  `null`. Throws `OperationCanceledException` when the token is cancelled.
 - `Task<ErrorOr<Success>> ReadAsync(Stream inputStream, Stream outputStream, CancellationToken)` —
   **not implemented**; always returns a `Forbidden` error (`"Method not implemented."`).
 - `Task<ErrorOr<Success>> WriteAsync(T data, Stream outputStream, CancellationToken)` — serialize
-  `data` to JSON and write it to `outputStream`. Returns a `Validation` error when `data` or
-  `outputStream` is `null`.
+  `data` to JSON and write it to `outputStream` as UTF-8, without a byte order mark. Returns a
+  `Validation` error when `data` or `outputStream` is `null`. Throws `OperationCanceledException` when
+  the token is cancelled; nothing is written then.
 
 #### `SerializerSettings`
 
@@ -345,7 +367,7 @@ Implements `INewtonsoftJsonFormatter<T> : IDataFormatter<T>`.
 using Forge.Next.Formatters.Newtonsoft;
 using Newtonsoft.Json;
 
-var formatter = new NewtonsoftJsonFormatter<Person>();
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>();
 
 // Inspect the defaults...
 Formatting f = formatter.SerializerSettings.Formatting; // Formatting.None
@@ -369,26 +391,30 @@ using Newtonsoft.Json;
 JsonSerializerSettings settings = NewtonsoftJsonFormatter<Person>.CreateDefaultSettings();
 settings.Formatting = Formatting.Indented; // keep the other defaults, change only formatting
 
-var formatter = new NewtonsoftJsonFormatter<Person> { SerializerSettings = settings };
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person> { SerializerSettings = settings };
 ```
 
 #### `WriteAsync` / `ReadAsync` — full round-trip
 
-```csharp
-using Forge.Next.Formatters.Newtonsoft;
-using ErrorOr;
+The samples of this README use this type:
 
+```csharp
 public class Person
 {
     public string Name { get; set; } = string.Empty;
     public int Age { get; set; }
 }
+```
 
-var formatter = new NewtonsoftJsonFormatter<Person>();
-var person = new Person { Name = "Ada", Age = 36 };
+```csharp
+using Forge.Next.Formatters.Newtonsoft;
+using ErrorOr;
+
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>();
+Person person = new Person { Name = "Ada", Age = 36 };
 
 // Serialize to JSON
-using var json = new MemoryStream();
+using MemoryStream json = new MemoryStream();
 ErrorOr<Success> write = await formatter.WriteAsync(person, json);
 if (write.IsError) throw new InvalidOperationException(write.FirstError.Description);
 
@@ -401,13 +427,13 @@ Person restored = read.Value!;   // Name = "Ada", Age = 36
 #### `ReadAsync(inputStream, outputStream)` — not implemented
 
 ```csharp
-var forbidden = await formatter.ReadAsync(new MemoryStream(), new MemoryStream());
+ErrorOr<Success> forbidden = await formatter.ReadAsync(new MemoryStream(), new MemoryStream());
 // forbidden.IsError == true
 // forbidden.FirstError.Type == ErrorType.Forbidden
 // forbidden.FirstError.Description == "Method not implemented."
 ```
 
-#### `WriteAsync` — validation of `null` arguments
+#### `WriteAsync` / `ReadAsync` — validation of `null` arguments
 
 ```csharp
 using ErrorOr;
@@ -419,6 +445,10 @@ ErrorOr<Success> nullData = await formatter.WriteAsync(null!, new MemoryStream()
 // null output stream -> Validation error, Description = "outputStream"
 ErrorOr<Success> nullOut = await formatter.WriteAsync(new Person(), null!);
 // nullOut.FirstError.Type == ErrorType.Validation, Description == "outputStream"
+
+// null input stream -> Validation error, Description = "inputStream" (since 3.2.0)
+ErrorOr<Person?> nullIn = await formatter.ReadAsync(null!);
+// nullIn.FirstError.Type == ErrorType.Validation, Description == "inputStream"
 ```
 
 ---
@@ -446,13 +476,13 @@ points are provided that differ only in the registered lifetime. Both register t
 using Forge.Next.Formatters.Newtonsoft;
 using Microsoft.Extensions.DependencyInjection;
 
-var services = new ServiceCollection();
+ServiceCollection services = new ServiceCollection();
 services.AddForgeNewtonsoftJsonFormatterAsScoped(); // or AddForgeNewtonsoftJsonFormatterAsSingleton()
 
-using var provider = services.BuildServiceProvider();
-using var scope = provider.CreateScope();
+using ServiceProvider provider = services.BuildServiceProvider();
+using IServiceScope scope = provider.CreateScope();
 
-var json = scope.ServiceProvider.GetRequiredService<INewtonsoftJsonFormatter<Person>>();
+INewtonsoftJsonFormatter<Person> json = scope.ServiceProvider.GetRequiredService<INewtonsoftJsonFormatter<Person>>();
 // json is a NewtonsoftJsonFormatter<Person>
 ```
 
@@ -465,16 +495,17 @@ applications. Register once at startup and inject `INewtonsoftJsonFormatter<T>` 
 `…AsSingleton` when the formatter's configuration is fixed for the whole application, or `…AsScoped`
 when you configure per-scope state (for example a per-request `SerializerSettings`).
 
+<!-- not compiled: it needs an ASP.NET Core application -->
 ```csharp
 using Forge.Next.Formatters.Newtonsoft;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddForgeNewtonsoftJsonFormatterAsSingleton();
 // It composes with the base package too:
 // builder.Services.AddForgeFormattersAsScoped();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 ```
 
 ```csharp
@@ -490,7 +521,7 @@ public sealed class DocumentStore
 
     public async Task<byte[]> SerializeAsync(Document doc, CancellationToken ct)
     {
-        using var buffer = new MemoryStream();
+        using MemoryStream buffer = new MemoryStream();
         ErrorOr<Success> result = await _json.WriteAsync(doc, buffer, ct);
         if (result.IsError)
             throw new InvalidOperationException(result.FirstError.Description);
@@ -516,7 +547,7 @@ using Forge.Next.Formatters.Newtonsoft;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
-var formatter = new NewtonsoftJsonFormatter<Person>
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>
 {
     SerializerSettings = new JsonSerializerSettings
     {
@@ -526,7 +557,7 @@ var formatter = new NewtonsoftJsonFormatter<Person>
     }
 };
 
-using var buffer = new MemoryStream();
+using MemoryStream buffer = new MemoryStream();
 await formatter.WriteAsync(new Person { Name = "Ada", Age = 36 }, buffer);
 // JSON is indented and uses camelCased property names ("name", "age").
 ```
@@ -537,23 +568,25 @@ The default `PreserveReferencesHandling.Objects` lets object graphs with shared 
 serialize and deserialize correctly.
 
 ```csharp
-using Forge.Next.Formatters.Newtonsoft;
-using ErrorOr;
-
 public class Node
 {
     public string Name { get; set; } = string.Empty;
     public Node? Next { get; set; }
 }
+```
 
-var a = new Node { Name = "A" };
-var b = new Node { Name = "B" };
+```csharp
+using Forge.Next.Formatters.Newtonsoft;
+using ErrorOr;
+
+Node a = new Node { Name = "A" };
+Node b = new Node { Name = "B" };
 a.Next = b;
 b.Next = a;                      // circular reference
 
-var formatter = new NewtonsoftJsonFormatter<Node>(); // defaults preserve references
+NewtonsoftJsonFormatter<Node> formatter = new NewtonsoftJsonFormatter<Node>(); // defaults preserve references
 
-using var buffer = new MemoryStream();
+using MemoryStream buffer = new MemoryStream();
 await formatter.WriteAsync(a, buffer);               // does not loop forever
 
 buffer.Position = 0;
@@ -569,12 +602,12 @@ using Forge.Next.Formatters.Newtonsoft;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 
-var formatter = new NewtonsoftJsonFormatter<Order>();
+NewtonsoftJsonFormatter<Order> formatter = new NewtonsoftJsonFormatter<Order>();
 
 // Serialize enums as strings, for example.
 formatter.SerializerSettings.Converters.Add(new StringEnumConverter());
 
-using var buffer = new MemoryStream();
+using MemoryStream buffer = new MemoryStream();
 await formatter.WriteAsync(new Order { Status = OrderStatus.Shipped }, buffer);
 // "Status":"Shipped" instead of "Status":2
 ```
@@ -582,23 +615,27 @@ await formatter.WriteAsync(new Order { Status = OrderStatus.Shipped }, buffer);
 ### Compress JSON with GZip
 
 Because `NewtonsoftJsonFormatter<T>` is an `IDataFormatter<T>`, the GZip-aware extension methods from
-`Forge.Next.Formatters` work on it directly.
+`Forge.Next.Formatters` (`DataFormatterExtensions.WriteAsync` / `ReadAsync`) work on it directly.
+
+> On a stream, name `compress` / `decompress` in the call. `formatter.WriteAsync(person, buffer)` and
+> `formatter.ReadAsync(buffer)` are the formatter's own methods (plain JSON, no compression): C# picks an
+> instance method before an extension method. The `FileInfo` overloads exist only as extension methods.
 
 ```csharp
 using Forge.Next.Formatters;            // DataFormatterExtensions
 using Forge.Next.Formatters.Newtonsoft; // NewtonsoftJsonFormatter<T>
 using ErrorOr;
 
-var formatter = new NewtonsoftJsonFormatter<Person>();
-var person = new Person { Name = "Ada", Age = 36 };
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>();
+Person person = new Person { Name = "Ada", Age = 36 };
 
-// Serialize to JSON AND GZip-compress into a stream (compress: true is the default).
-using var buffer = new MemoryStream();
-await formatter.Write(person, buffer);       // extension method from the base package
+// Serialize to JSON AND GZip-compress into a stream.
+using MemoryStream buffer = new MemoryStream();
+await formatter.WriteAsync(person, buffer, compress: true);    // extension method from the base package
 
-// Read back: GZip-decompress AND deserialize (decompress: true is the default).
+// Read back: GZip-decompress AND deserialize.
 buffer.Position = 0;
-ErrorOr<Person?> read = await formatter.Read(buffer);
+ErrorOr<Person?> read = await formatter.ReadAsync(buffer, decompress: true);
 Person restored = read.Value!;
 ```
 
@@ -609,17 +646,17 @@ using Forge.Next.Formatters;            // DataFormatterExtensions
 using Forge.Next.Formatters.Newtonsoft;
 using ErrorOr;
 
-var formatter = new NewtonsoftJsonFormatter<Person>();
-var file = new FileInfo("people/ada.json.gz");
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>();
+FileInfo file = new FileInfo("people/ada.json.gz");
 file.Directory!.Create();
 
-var person = new Person { Name = "Ada", Age = 36 };
+Person person = new Person { Name = "Ada", Age = 36 };
 
 // Serialize to JSON, GZip-compress, and write to the file in one call.
-ErrorOr<Success> saved = await formatter.Write(person, file);   // compress: true (default)
+ErrorOr<Success> saved = await formatter.WriteAsync(person, file);   // compress: true (default)
 
 // Load: decompress and deserialize in one call.
-ErrorOr<Person?> loaded = await formatter.Read(file);           // decompress: true (default)
+ErrorOr<Person?> loaded = await formatter.ReadAsync(file);           // decompress: true (default)
 Person restored = loaded.Value!;
 ```
 
@@ -627,13 +664,14 @@ Person restored = loaded.Value!;
 
 ## Error handling reference
 
-Every method returns an `ErrorOr<...>`; inspect it instead of catching exceptions.
+Every method returns an `ErrorOr<...>`; inspect it instead of catching exceptions. The one exception to
+expect is your own cancellation, an `OperationCanceledException`.
 
 ```csharp
 using Forge.Next.Formatters.Newtonsoft;
 using ErrorOr;
 
-var formatter = new NewtonsoftJsonFormatter<Person>();
+NewtonsoftJsonFormatter<Person> formatter = new NewtonsoftJsonFormatter<Person>();
 
 // null data -> Validation error, Description = parameter name
 ErrorOr<Success> nullData = await formatter.WriteAsync(null!, new MemoryStream());
@@ -646,10 +684,24 @@ ErrorOr<Success> forbidden = await formatter.ReadAsync(new MemoryStream(), new M
 // forbidden.FirstError.Type == ErrorType.Forbidden
 // forbidden.FirstError.Description == "Method not implemented."
 
-// Malformed JSON -> errored result (not an exception)
-using var garbage = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("this is not json"));
+// Malformed JSON -> Unexpected error (not an exception)
+using MemoryStream garbage = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("this is not json"));
 ErrorOr<Person?> corrupt = await formatter.ReadAsync(garbage);
 // corrupt.IsError == true
+// corrupt.FirstError.Type == ErrorType.Unexpected
+// corrupt.FirstError.Metadata!["type"] names the exception (Newtonsoft.Json.JsonReaderException, …)
+
+// Your own cancellation -> OperationCanceledException (not an error)
+using CancellationTokenSource cts = new CancellationTokenSource();
+cts.Cancel();
+try
+{
+    await formatter.ReadAsync(new MemoryStream(), cts.Token);
+}
+catch (OperationCanceledException)
+{
+    // the read was cancelled by the caller
+}
 ```
 
 Handy `ErrorOr<T>` members:
