@@ -1,15 +1,23 @@
 # Forge.Next.Formatters.Newtonsoft
 
-Reference, practice and pattern implementation of a **Newtonsoft.Json (Json.NET) data formatter** for
-.NET. It is the Json.NET counterpart of `SystemJsonFormatter<T>` from
-[`Forge.Next.Formatters`](https://github.com/JZO001/Forge.Next.Formatters): it implements the very
-same `IDataFormatter<T>` contract, serializes objects to JSON and back with
-[`Newtonsoft.Json`](https://www.newtonsoft.com/json), and never throws for expected failures — it
-returns an [`ErrorOr<T>`](https://github.com/amantinband/error-or) result instead. The one exception it
-lets through is your own cancellation: a cancelled `CancellationToken` throws
-`OperationCanceledException`.
+**The power of Newtonsoft.Json. The simplicity of a unified formatter. No exceptions for expected failures.**
 
-- **Package version:** `3.2.0`
+Strongly typed JSON serialization and deserialization for .NET, powered by Json.NET and designed
+around the ErrorOr result pattern, with an asynchronous API and cancellation support.
+
+Forge.Next.Formatters.Newtonsoft is a C# library that integrates
+[`Newtonsoft.Json`](https://www.newtonsoft.com/json) (Json.NET) with the unified
+`IDataFormatter<T>` contract from [`Forge.Next.Formatters`](https://github.com/JZO001/Forge.Next.Formatters).
+It is the Json.NET counterpart of `SystemJsonFormatter<T>`, offering configurable serializer settings,
+custom JSON converters, object reference preservation, stream-based I/O and integration with
+Microsoft dependency injection.
+
+Expected failures are returned as [`ErrorOr<T>`](https://github.com/amantinband/error-or) results
+rather than thrown as exceptions. Caller-requested cancellation still propagates as
+`OperationCanceledException`. Stream I/O is asynchronous where supported; Json.NET serialization
+and deserialization themselves are synchronous.
+
+- **Package version:** `3.2.0` — [View on NuGet](https://www.nuget.org/packages/Forge.Next.Formatters.Newtonsoft)
 - **Target frameworks:** `net48`, `net8.0`, `net9.0`, `net10.0`, `net11.0`
 - **License:** Apache-2.0
 - **Package dependencies:** [`Forge.Next.Formatters`](https://www.nuget.org/packages/Forge.Next.Formatters) 3.4.0, [`Newtonsoft.Json`](https://www.nuget.org/packages/Newtonsoft.Json) 13.0.4, and on `net48` to `net10.0` [`Microsoft.Extensions.DependencyInjection.Abstractions`](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions) (8.0.0 on `net48` and `net8.0`, 9.0.0 on `net9.0`, 10.0.0 on `net10.0`; on `net11.0` it is part of the shared framework). [`Forge.Next.Shared`](https://www.nuget.org/packages/Forge.Next.Shared) and [`ErrorOr`](https://www.nuget.org/packages/ErrorOr) come through `Forge.Next.Formatters`.
@@ -22,8 +30,26 @@ lets through is your own cancellation: a cancelled `CancellationToken` throws
 
 ---
 
+## When to use Forge.Next.Formatters.Newtonsoft
+
+This library is a great fit for:
+
+- .NET applications that already rely on Newtonsoft.Json (Json.NET), including existing annotated models.
+- Projects requiring strongly typed JSON serialization and deserialization through a generic formatter API.
+- Applications using the Result Pattern or `ErrorOr<T>` for predictable, result-based error handling.
+- ASP.NET Core applications, worker services and other .NET applications using dependency injection.
+- Legacy .NET Framework 4.8 applications and applications transitioning to modern .NET.
+- Serializing complex object graphs with shared or circular references using Json.NET reference tracking.
+- Stream-based JSON input/output and object persistence to files.
+- Applications combining JSON serialization with GZip compression through the Forge.Next.Formatters extension methods.
+- Projects requiring custom `JsonConverter` implementations, contract resolvers or `JsonSerializerSettings`.
+- Applications seeking a consistent serialization abstraction across Newtonsoft.Json and System.Text.Json.
+
+---
+
 ## Table of contents
 
+- [When to use Forge.Next.Formatters.Newtonsoft](#when-to-use-forgenextformattersnewtonsoft)
 - [Installation](#installation)
 - [Why this library](#why-this-library)
 - [Core concepts](#core-concepts)

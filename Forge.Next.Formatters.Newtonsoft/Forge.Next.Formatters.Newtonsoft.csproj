@@ -17,8 +17,7 @@
 		<FileVersion>$(AssemblyVersion)</FileVersion>
 		<Authors>Zoltan Juhasz</Authors>
 		<PackageIcon>logo.png</PackageIcon>
-		<PackageTags>Forge,Formatters,Newtonsoft,Next</PackageTags>
-		<Description>Forge Patterns and Practices</Description>
+		<PackageTags>newtonsoft-json;json-net;json;serialization;deserialization;json-serialization;formatter;erroror;result-pattern;error-handling;async;dependency-injection;dotnet;dotnet-framework;forge-next</PackageTags>		<Description>Forge Patterns and Practices</Description>
 		<PackageOutputPath>../artifacts/</PackageOutputPath>
 		<PackageProjectUrl>https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft</PackageProjectUrl>
 		<RepositoryType>git</RepositoryType>
