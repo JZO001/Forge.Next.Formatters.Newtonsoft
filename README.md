@@ -71,6 +71,7 @@ and deserialization themselves are synchronous.
   - [Persist an object to a compressed file](#persist-an-object-to-a-compressed-file)
 - [Error handling reference](#error-handling-reference)
 - [Keywords](#keywords)
+- [Support the Project](#support-the-project)
 - [License](#license)
 
 ---
@@ -766,6 +767,24 @@ System.Text.Json alternative, JsonSerializerSettings, custom JSON converters, Js
 contract resolver, object reference preservation, circular references, complex object graphs,
 stream-based I/O, asynchronous stream I/O, cancellation token support, GZip compressed JSON, JSON
 file persistence, Microsoft dependency injection, ASP.NET Core, legacy .NET applications.
+
+---
+
+## Support the Project
+
+**Forge.Next.Formatters.Newtonsoft** is developed and maintained independently and provided free of charge.
+
+If this library saves you development time, helps your business, or makes your daily work easier, please consider giving the repository a ⭐ on GitHub.
+
+- ⭐ [Star the repository](https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft/stargazers)
+- 💬 Share your feedback and experiences
+- 🐛 [Report bugs and suggest improvements](https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft/issues)
+- 📢 Recommend the library to other developers
+- ☕ Consider sponsoring its continued development
+
+Even a simple GitHub star is a meaningful way to say thank you.
+
+**Open source is free to use, but it is not free to create and maintain.**
 
 ---
 
