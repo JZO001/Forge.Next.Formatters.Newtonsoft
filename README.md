@@ -2,6 +2,21 @@
 
 **The power of Newtonsoft.Json. The simplicity of a unified formatter. No exceptions for expected failures.**
 
+[![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET 9](https://img.shields.io/badge/.NET-9-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?style=flat&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET Framework 4.8](https://img.shields.io/badge/.NET_Framework-4.8-512BD4?style=flat&logo=dotnet&logoColor=white)](https://learn.microsoft.com/dotnet/framework/)
+[![C#](https://img.shields.io/badge/Language-C%23-239120?style=flat)](https://learn.microsoft.com/dotnet/csharp/)
+
+[![NuGet version](https://img.shields.io/nuget/v/Forge.Next.Formatters.Newtonsoft?style=flat&logo=nuget&logoColor=white)](https://www.nuget.org/packages/Forge.Next.Formatters.Newtonsoft)
+[![NuGet downloads](https://img.shields.io/nuget/dt/Forge.Next.Formatters.Newtonsoft?style=flat&logo=nuget&logoColor=white)](https://www.nuget.org/packages/Forge.Next.Formatters.Newtonsoft)
+[![License](https://img.shields.io/github/license/JZO001/Forge.Next.Formatters.Newtonsoft?style=flat)](https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft)
+[![GitHub stars](https://img.shields.io/github/stars/JZO001/Forge.Next.Formatters.Newtonsoft?style=flat&logo=github)](https://github.com/JZO001/Forge.Next.Formatters.Newtonsoft/stargazers)
+
+[![ErrorOr Integration](https://img.shields.io/badge/ErrorOr-Integration-E67E22?style=flat)](https://github.com/amantinband/error-or)
+[![JSON Newtonsoft.Json](https://img.shields.io/badge/JSON-Newtonsoft.Json-555555?style=flat)](https://www.newtonsoft.com/json)
+
 Strongly typed JSON serialization and deserialization for .NET, powered by Json.NET and designed
 around the ErrorOr result pattern, with an asynchronous API and cancellation support.
 
@@ -30,23 +45,6 @@ and deserialization themselves are synchronous.
 
 ---
 
-## When to use Forge.Next.Formatters.Newtonsoft
-
-This library is a great fit for:
-
-- .NET applications that already rely on Newtonsoft.Json (Json.NET), including existing annotated models.
-- Projects requiring strongly typed JSON serialization and deserialization through a generic formatter API.
-- Applications using the Result Pattern or `ErrorOr<T>` for predictable, result-based error handling.
-- ASP.NET Core applications, worker services and other .NET applications using dependency injection.
-- Legacy .NET Framework 4.8 applications and applications transitioning to modern .NET.
-- Serializing complex object graphs with shared or circular references using Json.NET reference tracking.
-- Stream-based JSON input/output and object persistence to files.
-- Applications combining JSON serialization with GZip compression through the Forge.Next.Formatters extension methods.
-- Projects requiring custom `JsonConverter` implementations, contract resolvers or `JsonSerializerSettings`.
-- Applications seeking a consistent serialization abstraction across Newtonsoft.Json and System.Text.Json.
-
----
-
 ## Table of contents
 
 - [When to use Forge.Next.Formatters.Newtonsoft](#when-to-use-forgenextformattersnewtonsoft)
@@ -72,7 +70,25 @@ This library is a great fit for:
   - [Compress JSON with GZip](#compress-json-with-gzip)
   - [Persist an object to a compressed file](#persist-an-object-to-a-compressed-file)
 - [Error handling reference](#error-handling-reference)
+- [Keywords](#keywords)
 - [License](#license)
+
+---
+
+## When to use Forge.Next.Formatters.Newtonsoft
+
+This library is a great fit for:
+
+- .NET applications that already rely on Newtonsoft.Json (Json.NET), including existing annotated models.
+- Projects requiring strongly typed JSON serialization and deserialization through a generic formatter API.
+- Applications using the Result Pattern or `ErrorOr<T>` for predictable, result-based error handling.
+- ASP.NET Core applications, worker services and other .NET applications using dependency injection.
+- Legacy .NET Framework 4.8 applications and applications transitioning to modern .NET.
+- Serializing complex object graphs with shared or circular references using Json.NET reference tracking.
+- Stream-based JSON input/output and object persistence to files.
+- Applications combining JSON serialization with GZip compression through the Forge.Next.Formatters extension methods.
+- Projects requiring custom `JsonConverter` implementations, contract resolvers or `JsonSerializerSettings`.
+- Applications seeking a consistent serialization abstraction across Newtonsoft.Json and System.Text.Json.
 
 ---
 
@@ -737,6 +753,19 @@ Handy `ErrorOr<T>` members:
 - `FirstError` — the first `Error`; use `.Type`, `.Code`, `.Description`.
 - `Errors` — the full list of `Error` values.
 - `Match(...)` / `MatchFirst(...)` / `Switch(...)` — functional handling.
+
+---
+
+## Keywords
+
+Forge Patterns and Practices, Forge.Next, C#, .NET, .NET 8, .NET 9, .NET 10, .NET 11, .NET Framework
+4.8, NuGet package, ErrorOr, result pattern, result-based error handling, functional error handling,
+C# JSON serialization library, Newtonsoft.Json, Json.NET, JSON serialization and deserialization,
+strongly typed JSON, generic JSON formatter, IDataFormatter, NewtonsoftJsonFormatter,
+System.Text.Json alternative, JsonSerializerSettings, custom JSON converters, JsonConverter,
+contract resolver, object reference preservation, circular references, complex object graphs,
+stream-based I/O, asynchronous stream I/O, cancellation token support, GZip compressed JSON, JSON
+file persistence, Microsoft dependency injection, ASP.NET Core, legacy .NET applications.
 
 ---
 
